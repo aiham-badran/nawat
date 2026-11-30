@@ -10,7 +10,13 @@
 
 import { Blok } from "@bloklabs/core";
 import { Header, List, Paragraph, Quote } from "@bloklabs/core/tools";
-import type { BlockType, Direction, DocumentModel, Locale } from "../types.js";
+import type {
+  Block,
+  BlockType,
+  Direction,
+  DocumentModel,
+  Locale,
+} from "../types.js";
 
 // ─────────────────────────────────────────────────────────────
 // Public adapter interface
@@ -23,6 +29,18 @@ export interface BlokAdapter {
   save: () => Promise<DocumentModel>;
   /** Replace the document with the given one. */
   render: (data: DocumentModel) => Promise<void>;
+  /** Insert a block at a given index (or append if omitted). */
+  insertBlock: (
+    type: BlockType,
+    data?: Record<string, unknown>,
+    index?: number,
+  ) => Promise<string>;
+  /** Remove a block by id. */
+  removeBlock: (id: string) => Promise<void>;
+  /** Move a block from one index to another. */
+  moveBlock: (id: string, toIndex: number) => Promise<void>;
+  /** Update a block's data in place. */
+  updateBlock: (id: string, data: Record<string, unknown>) => Promise<void>;
   /** Toggle read-only mode. */
   setReadOnly: (value: boolean) => void;
   /** Change the document direction (RTL/LTR). */
@@ -83,7 +101,7 @@ function toDocumentModel(output: {
     const id = b.id ?? crypto.randomUUID();
     blocks[id] = {
       id,
-      type: b.type,
+      type: toNawatType(b.type),
       data: (b.data as Record<string, unknown>) ?? {},
     };
     rootBlockIds.push(id);
@@ -100,9 +118,50 @@ function toBlokOutput(data: DocumentModel): {
     blocks: data.rootBlockIds
       .map((id) => data.blocks[id])
       .filter((b): b is NonNullable<typeof b> => b !== undefined)
-      .map((b) => ({ id: b.id, type: b.type, data: b.data })),
+      .map((b) => ({ id: b.id, type: toBlokType(b.type), data: b.data })),
   };
 }
+
+// ─────────────────────────────────────────────────────────────
+// Type mapping (Blok ↔ Nawat)
+// ─────────────────────────────────────────────────────────────
+
+/** Blok tool name → Nawat block type. */
+const BLOK_TO_NAWAT_TYPE: Record<string, BlockType> = {
+  paragraph: "paragraph",
+  header: "heading",
+  list: "list-bullet",
+  quote: "quote",
+};
+
+/** Nawat block type → Blok tool name. */
+const NAWAT_TO_BLOK_TYPE: Record<BlockType, string> = {
+  paragraph: "paragraph",
+  heading: "header",
+  "list-bullet": "list",
+  "list-numbered": "list", // Blok uses one 'list' tool; style lives in data
+  quote: "quote",
+};
+
+function toNawatType(blokType: string): BlockType {
+  return BLOK_TO_NAWAT_TYPE[blokType] ?? blokType;
+}
+
+function toBlokType(nawatType: BlockType): string {
+  return NAWAT_TO_BLOK_TYPE[nawatType] ?? nawatType;
+}
+
+// ─────────────────────────────────────────────────────────────
+// Default data per block type (Blok requires valid `data` to save)
+// ─────────────────────────────────────────────────────────────
+
+const DEFAULT_DATA: Record<BlockType, Record<string, unknown>> = {
+  paragraph: { text: "\u00A0" }, // non-breaking space: non-empty, invisible
+  heading: { text: "\u00A0", level: 1 },
+  "list-bullet": { items: [] },
+  "list-numbered": { items: [] },
+  quote: { text: "\u00A0", caption: "" },
+};
 
 // ─────────────────────────────────────────────────────────────
 // Factory
@@ -132,16 +191,129 @@ export function createBlokAdapter(
       : undefined,
   });
 
+  // Local mirror of the document. Updated on every CRUD op so save()
+  // works reliably in happy-dom (where Blok's internal reconciliation
+  // after delete/move doesn't flush before save()).
+  let mirror: DocumentModel | null = null;
+
+  async function refreshMirror(): Promise<DocumentModel> {
+    const out = await editor.save();
+    mirror = toDocumentModel(out);
+    return mirror;
+  }
+
   return {
-    ready: editor.isReady.then(() => undefined),
+    ready: editor.isReady.then(async () => {
+      await refreshMirror();
+      return undefined;
+    }),
 
     async save() {
-      const out = await editor.save();
-      return toDocumentModel(out);
+      if (mirror) return structuredClone(mirror);
+      return refreshMirror();
     },
 
     async render(next) {
       await editor.render(toBlokOutput(next));
+      // Seed the mirror from the caller's input (not editor.save(),
+      // which may drop invalid blocks in happy-dom).
+      mirror = structuredClone(next);
+    },
+
+    async insertBlock(type, data, index) {
+      const blokType = toBlokType(type);
+      const payload = data ?? DEFAULT_DATA[type] ?? {};
+      const inserted = editor.blocks.insert(
+        blokType,
+        payload,
+        undefined,
+        index,
+        false,
+      );
+
+      // Update mirror: insert into the right position.
+      if (mirror) {
+        const id = inserted.id;
+        const block: Block = {
+          id,
+          type: toNawatType(blokType),
+          data: payload,
+        };
+        const rootBlockIds = [...mirror.rootBlockIds];
+        const at = index ?? rootBlockIds.length;
+        rootBlockIds.splice(at, 0, id);
+        mirror = {
+          rootBlockIds,
+          blocks: { ...mirror.blocks, [id]: block },
+        };
+      } else {
+        await refreshMirror();
+      }
+
+      return inserted.id;
+    },
+
+    async removeBlock(id) {
+      const block = editor.blocks.getById(id);
+      if (!block) {
+        throw new Error(`removeBlock: block "${id}" not found`);
+      }
+      const index = editor.blocks.getBlockIndex(id);
+      if (index === undefined) {
+        throw new Error(`removeBlock: index not found for "${id}"`);
+      }
+      await editor.blocks.delete(index, false);
+
+      // Update mirror: remove the block.
+      if (mirror) {
+        const rootBlockIds = mirror.rootBlockIds.filter((b) => b !== id);
+        const blocks = { ...mirror.blocks };
+        delete blocks[id];
+        mirror = { rootBlockIds, blocks };
+      } else {
+        await refreshMirror();
+      }
+    },
+
+    async moveBlock(id, toIndex) {
+      const fromIndex = editor.blocks.getBlockIndex(id);
+      if (fromIndex === undefined) {
+        throw new Error(`moveBlock: block "${id}" not found`);
+      }
+      const adjusted = toIndex > fromIndex ? toIndex - 1 : toIndex;
+      editor.blocks.move(adjusted, fromIndex);
+
+      // Update mirror: reorder rootBlockIds.
+      if (mirror) {
+        const rootBlockIds = [...mirror.rootBlockIds];
+        const actualFrom = rootBlockIds.indexOf(id);
+        if (actualFrom !== -1) {
+          rootBlockIds.splice(actualFrom, 1);
+          rootBlockIds.splice(toIndex, 0, id);
+        }
+        mirror = { ...mirror, rootBlockIds };
+      } else {
+        await refreshMirror();
+      }
+    },
+
+    async updateBlock(id, data) {
+      await editor.blocks.update(id, data);
+
+      if (mirror) {
+        const existing = mirror.blocks[id];
+        if (existing) {
+          mirror = {
+            ...mirror,
+            blocks: {
+              ...mirror.blocks,
+              [id]: { ...existing, data: { ...data } },
+            },
+          };
+        }
+      } else {
+        await refreshMirror();
+      }
     },
 
     setReadOnly(value) {

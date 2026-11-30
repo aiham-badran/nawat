@@ -81,13 +81,21 @@ describe("createBlokAdapter", () => {
     expect(plain).toBe("مرحبا");
   });
 
-  it("setReadOnly(true) prevents save() from throwing (returns last known state)", async () => {
+  it("setReadOnly(true) keeps save() working from the mirror", async () => {
     adapter = createBlokAdapter({ container, locale: "ar" });
     await adapter.ready;
+
+    // Seed some content while still editable.
+    await adapter.insertBlock("paragraph", { text: [{ text: "محتوى" }] });
+
     adapter.setReadOnly(true);
-    // Blok throws in save() when read-only; adapter should surface it
-    // (this test documents the contract — upper layers must check state).
-    await expect(adapter.save()).rejects.toThrow();
+
+    // With the mirror, save() returns the last known state
+    // without calling editor.save() (which would throw in read-only).
+    const doc = await adapter.save();
+    expect(doc).toHaveProperty("rootBlockIds");
+    expect(doc).toHaveProperty("blocks");
+    expect(doc.rootBlockIds.length).toBeGreaterThan(0);
   });
 
   it("setDirection updates the container dir attribute", async () => {
@@ -124,5 +132,95 @@ describe("createBlokAdapter", () => {
     adapter.destroy();
     adapter = null;
     expect(container.children.length).toBe(0);
+  });
+
+  // ───────────────────────────────────────────────────────────
+  // CRUD: insertBlock / removeBlock / moveBlock / updateBlock
+  // ───────────────────────────────────────────────────────────
+
+  it("insertBlock appends a block and returns its id", async () => {
+    adapter = createBlokAdapter({ container, locale: "ar" });
+    await adapter.ready;
+
+    const id = await adapter.insertBlock("paragraph", {
+      text: [{ text: "محتوى جديد" }],
+    });
+    expect(typeof id).toBe("string");
+
+    const doc = await adapter.save();
+    expect(doc.rootBlockIds).toContain(id);
+    const block = doc.blocks[id];
+    expect(block?.type).toBe("paragraph");
+  });
+
+  it("insertBlock maps Nawat types to Blok tools (heading → header)", async () => {
+    adapter = createBlokAdapter({ container, locale: "ar" });
+    await adapter.ready;
+
+    const id = await adapter.insertBlock("heading", {
+      text: [{ text: "عنوان" }],
+      level: 2,
+    });
+    const doc = await adapter.save();
+    const block = doc.blocks[id];
+    // save() maps header → heading back to Nawat type
+    expect(block?.type).toBe("heading");
+    expect(block?.data.level).toBe(2);
+  });
+
+  it("removeBlock reorders blocks deletes a block by id", async () => {
+    adapter = createBlokAdapter({ container, locale: "ar" });
+    await adapter.ready;
+
+    const a = await adapter.insertBlock("paragraph");
+    const b = await adapter.insertBlock("paragraph");
+    await adapter.removeBlock(a);
+
+    const doc = await adapter.save();
+    expect(doc.rootBlockIds).not.toContain(a);
+    expect(doc.rootBlockIds).toContain(b);
+    expect(doc.blocks[a]).toBeUndefined();
+  });
+
+  it("removeBlock throws for an unknown id", async () => {
+    adapter = createBlokAdapter({ container, locale: "ar" });
+    await adapter.ready;
+
+    await expect(adapter.removeBlock("ghost")).rejects.toThrow(/not found/);
+  });
+
+  it("moveBlock reorders blocks", async () => {
+    adapter = createBlokAdapter({ container, locale: "ar" });
+    await adapter.ready;
+
+    const a = await adapter.insertBlock("paragraph");
+    const b = await adapter.insertBlock("paragraph");
+    const c = await adapter.insertBlock("paragraph");
+
+    await adapter.moveBlock(c, 0); // move c to front by id
+
+    const after = await adapter.save();
+    const ordered = after.rootBlockIds.filter((id) => [a, b, c].includes(id));
+    expect(ordered).toEqual([c, a, b]);
+  });
+
+  it("updateBlock patches a block's data in place", async () => {
+    adapter = createBlokAdapter({ container, locale: "ar" });
+    await adapter.ready;
+
+    const id = await adapter.insertBlock("paragraph", {
+      text: [{ text: "قديم" }],
+    });
+
+    await adapter.updateBlock(id, {
+      text: [{ text: "جديد" }],
+    });
+
+    const doc = await adapter.save();
+    const block = doc.blocks[id];
+    const plain = (block?.data.text as Array<{ text?: string }>)
+      .map((n) => n.text ?? "")
+      .join("");
+    expect(plain).toBe("جديد");
   });
 });
