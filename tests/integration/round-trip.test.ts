@@ -18,6 +18,12 @@ afterEach(() => {
 
 async function setup() {
   editor = createEditor({ container, locale: "ar" });
+  await vi.waitFor(
+    () => {
+      expect(container.children.length).toBeGreaterThan(0);
+    },
+    { timeout: 2000 },
+  );
   await new Promise((r) => setTimeout(r, 10)); // wait for onReady
   return editor;
 }
@@ -29,8 +35,16 @@ describe("Round-trip: render() → save() (AC-03)", () => {
     const input: DocumentModel = {
       rootBlockIds: ["b1", "b2"],
       blocks: {
-        b1: { id: "b1", type: "paragraph", data: { text: [{ text: "الفقرة الأولى" }] } },
-        b2: { id: "b2", type: "paragraph", data: { text: [{ text: "الفقرة الثانية" }] } },
+        b1: {
+          id: "b1",
+          type: "paragraph",
+          data: { text: [{ text: "الفقرة الأولى" }] },
+        },
+        b2: {
+          id: "b2",
+          type: "paragraph",
+          data: { text: [{ text: "الفقرة الثانية" }] },
+        },
       },
     };
 
@@ -38,7 +52,7 @@ describe("Round-trip: render() → save() (AC-03)", () => {
     await new Promise((r) => setTimeout(r, 10)); // allow sync
 
     const output = e.save();
-    
+
     // Exact structural and data equality
     expect(output).toEqual(input);
   });
@@ -49,9 +63,21 @@ describe("Round-trip: render() → save() (AC-03)", () => {
     const input: DocumentModel = {
       rootBlockIds: ["h1", "p1", "q1"],
       blocks: {
-        h1: { id: "h1", type: "heading", data: { text: [{ text: "عنوان رئيسي" }], level: 1 } },
-        p1: { id: "p1", type: "paragraph", data: { text: [{ text: "نص عادي" }] } },
-        q1: { id: "q1", type: "quote", data: { text: [{ text: "اقتباس ملهم" }], caption: "" } },
+        h1: {
+          id: "h1",
+          type: "heading",
+          data: { text: [{ text: "عنوان رئيسي" }], level: 1 },
+        },
+        p1: {
+          id: "p1",
+          type: "paragraph",
+          data: { text: [{ text: "نص عادي" }] },
+        },
+        q1: {
+          id: "q1",
+          type: "quote",
+          data: { text: [{ text: "اقتباس ملهم" }], caption: "" },
+        },
       },
     };
 
@@ -113,7 +139,11 @@ describe("Round-trip: render() → save() (AC-03)", () => {
     const input: DocumentModel = {
       rootBlockIds: ["x1"],
       blocks: {
-        x1: { id: "x1", type: "paragraph", data: { text: [{ text: "مستقر" }] } },
+        x1: {
+          id: "x1",
+          type: "paragraph",
+          data: { text: [{ text: "مستقر" }] },
+        },
       },
     };
 
@@ -127,7 +157,7 @@ describe("Round-trip: render() → save() (AC-03)", () => {
     e.render(out1);
     await new Promise((r) => setTimeout(r, 10));
     const out2 = e.save();
-    
+
     // Trip 3
     e.render(out2);
     await new Promise((r) => setTimeout(r, 10));

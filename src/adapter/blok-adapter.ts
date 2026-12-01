@@ -205,25 +205,33 @@ export function createBlokAdapter(
   // works reliably in happy-dom (where Blok's internal reconciliation
   // after delete/move doesn't flush before save()).
   let mirror: DocumentModel | null = null;
+  let destroyed = false;
 
   async function refreshMirror(): Promise<DocumentModel> {
+    if (destroyed) return mirror ?? { rootBlockIds: [], blocks: {} };
     const out = await editor.save();
     mirror = toDocumentModel(out);
     return mirror;
   }
 
   return {
-    ready: editor.isReady.then(async () => {
-      const out = await editor.save();
-      mirror = toDocumentModel(out);
-      return undefined;
-    }),
+    ready: editor.isReady
+      .then(async () => {
+        if (destroyed) return;
+        try {
+          const out = await editor.save();
+          if (destroyed) return;
+          mirror = toDocumentModel(out);
+        } catch {}
+      })
+      .catch(() => {}),
 
     setOnChange(cb) {
       onChangeHandler = cb;
     },
 
     async save() {
+      if (destroyed) return mirror ?? { rootBlockIds: [], blocks: {} };
       if (mirror) return structuredClone(mirror);
       return refreshMirror();
     },
@@ -352,6 +360,7 @@ export function createBlokAdapter(
     },
 
     destroy() {
+      destroyed = true;
       editor.destroy();
     },
   };
