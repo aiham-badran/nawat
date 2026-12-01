@@ -76,24 +76,41 @@ export function createSyncManager(
     if (syncing) return;
     if (scheduled) return;
 
+    // في src/sync.ts، داخل store.subscribe
     scheduled = true;
-    queueMicrotask(() => {
+    setTimeout(async () => {
+      // بدلاً من queueMicrotask
       scheduled = false;
       if (destroyed || syncing) return;
-
       syncing = true;
-      adapter
-        .render(store.getState().getDocument())
-        .then(() => {
-          onSynced?.(store.getState().getDocument());
-        })
-        .catch(() => {
-          // render() failure (e.g. read-only) is non-fatal.
-        })
-        .finally(() => {
-          syncing = false;
-        });
-    });
+      try {
+        await adapter.render(store.getState().getDocument());
+        onSynced?.(store.getState().getDocument());
+      } catch {
+        // تجاهل فشل render في وضع القراءة فقط
+      } finally {
+        syncing = false;
+      }
+    }, 0);
+
+    // scheduled = true;
+    // queueMicrotask(() => {
+    //   scheduled = false;
+    //   if (destroyed || syncing) return;
+
+    //   syncing = true;
+    //   adapter
+    //     .render(store.getState().getDocument())
+    //     .then(() => {
+    //       onSynced?.(store.getState().getDocument());
+    //     })
+    //     .catch(() => {
+    //       // render() failure (e.g. read-only) is non-fatal.
+    //     })
+    //     .finally(() => {
+    //       syncing = false;
+    //     });
+    // });
   });
 
   return {

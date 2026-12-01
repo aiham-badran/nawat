@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { createEditorStore, type EditorStore } from "../../src/store.js";
 import {
   createBlokAdapter,
@@ -49,8 +49,13 @@ describe("createSyncManager", () => {
     // Allow scheduled microtask + adapter.render() to complete.
     await new Promise((r) => setTimeout(r, 10));
 
-    const doc = await adapter!.save();
-    expect(doc.rootBlockIds.length).toBeGreaterThan(0);
+    await vi.waitFor(
+      async () => {
+        const doc = await adapter!.save();
+        expect(doc.rootBlockIds.length).toBeGreaterThan(0);
+      },
+      { timeout: 1000 },
+    );
   });
 
   it("does not loop when store changes propagate to adapter", async () => {
