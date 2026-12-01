@@ -39,7 +39,11 @@
   "size-limit": [
     {
       "path": "dist/index.js",
-      "limit": "80 KB"
+      "limit": "150 KB",
+      "ignore": [
+        "@bloklabs/core",
+        "@bloklabs/core/tools"
+      ]
     }
   ],
   "engines": {

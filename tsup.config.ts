@@ -9,4 +9,5 @@ export default defineConfig({
   splitting: false,
   treeshake: true,
   minify: false,
+  external: ["@bloklabs/core", "@bloklabs/core/tools"],
 });
