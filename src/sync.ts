@@ -37,21 +37,18 @@ export function createSyncManager(
   let destroyed = false;
 
   // ── Adapter → Store ──────────────────────────────────────
-  // The adapter's onChange (already wired in createBlokAdapter) is
-  // not directly reachable from here; instead we poll adapter.save()
-  // on a microtask after each store change and after ready. This is
-  // simpler than exposing a setter on the adapter and avoids
-  // touching its public API.
-  //
-  // For MVP, we drive sync exclusively from the store side, and
-  // seed the store from the adapter once on ready. Editor-side
-  // edits are reflected on the next store-side interaction, which
-  // matches how consumers will use Nawat (they interact via store).
-  //
-  // NOTE: If real-time editor→store sync becomes needed (e.g. for
-  // collaborative typing), add adapter.setOnChange() in T-02-04 and
-  // wire it here.
+  adapter.setOnChange(async (doc) => {
+    if (destroyed || syncing) return;
+    syncing = true;
+    try {
+      store.getState().setDocument(doc);
+      onSynced?.(doc);
+    } finally {
+      syncing = false;
+    }
+  });
 
+  // ── Adapter → Store (Initial seed) ───────────────────────
   async function pullFromAdapter(): Promise<void> {
     if (destroyed || syncing) return;
     syncing = true;
@@ -66,7 +63,6 @@ export function createSyncManager(
     }
   }
 
-  // Seed the store once the adapter is ready.
   void adapter.ready.then(() => pullFromAdapter());
 
   // ── Store → Adapter ──────────────────────────────────────
@@ -76,46 +72,27 @@ export function createSyncManager(
     if (syncing) return;
     if (scheduled) return;
 
-    // في src/sync.ts، داخل store.subscribe
     scheduled = true;
     setTimeout(async () => {
-      // بدلاً من queueMicrotask
       scheduled = false;
       if (destroyed || syncing) return;
+
       syncing = true;
       try {
         await adapter.render(store.getState().getDocument());
         onSynced?.(store.getState().getDocument());
       } catch {
-        // تجاهل فشل render في وضع القراءة فقط
+        // Ignore render failure (e.g. read-only)
       } finally {
         syncing = false;
       }
     }, 0);
-
-    // scheduled = true;
-    // queueMicrotask(() => {
-    //   scheduled = false;
-    //   if (destroyed || syncing) return;
-
-    //   syncing = true;
-    //   adapter
-    //     .render(store.getState().getDocument())
-    //     .then(() => {
-    //       onSynced?.(store.getState().getDocument());
-    //     })
-    //     .catch(() => {
-    //       // render() failure (e.g. read-only) is non-fatal.
-    //     })
-    //     .finally(() => {
-    //       syncing = false;
-    //     });
-    // });
   });
 
   return {
     destroy() {
       destroyed = true;
+      adapter.setOnChange(null);
       unsubscribe();
     },
   };

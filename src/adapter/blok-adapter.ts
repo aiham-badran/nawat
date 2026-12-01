@@ -49,6 +49,8 @@ export interface BlokAdapter {
   setLocale: (locale: Locale) => Promise<void>;
   /** Unmount and release resources. */
   destroy: () => void;
+  /** Register a callback to be notified on every editor change. */
+  setOnChange: (cb: ((doc: DocumentModel) => void) | null) => void;
 }
 
 export interface CreateBlokAdapterOptions {
@@ -170,25 +172,33 @@ const DEFAULT_DATA: Record<BlockType, Record<string, unknown>> = {
 export function createBlokAdapter(
   options: CreateBlokAdapterOptions,
 ): BlokAdapter {
-  const { container, locale, data, onChange } = options;
+  const { container, locale, data } = options;
+
+  let onChangeHandler: ((doc: DocumentModel) => void) | null =
+    options.onChange ?? null;
+  let isNotifying = false;
+
+  const notifyChange = async () => {
+    if (!onChangeHandler || isNotifying) return;
+    isNotifying = true;
+    try {
+      const saved = await editor.save();
+      onChangeHandler(toDocumentModel(saved));
+    } catch {
+      // تجاهل أخطاء الحفظ (مثلاً في وضع القراءة فقط)
+    } finally {
+      isNotifying = false;
+    }
+  };
 
   const editor = new Blok({
     holder: container,
     tools: { ...BUILTIN_TOOL_MAP },
     data: data ? toBlokOutput(data) : undefined,
     i18n: { locale },
-    onChange: onChange
-      ? async () => {
-          // Blok's onChange is sync; we emit after the microtask
-          // so the editor's internal state is settled.
-          try {
-            const saved = await editor.save();
-            onChange(toDocumentModel(saved));
-          } catch {
-            // Blok throws save() in read-only mode; ignore here.
-          }
-        }
-      : undefined,
+    onChange: () => {
+      queueMicrotask(notifyChange);
+    },
   });
 
   // Local mirror of the document. Updated on every CRUD op so save()
@@ -204,9 +214,14 @@ export function createBlokAdapter(
 
   return {
     ready: editor.isReady.then(async () => {
-      await refreshMirror();
+      const out = await editor.save();
+      mirror = toDocumentModel(out);
       return undefined;
     }),
+
+    setOnChange(cb) {
+      onChangeHandler = cb;
+    },
 
     async save() {
       if (mirror) return structuredClone(mirror);
@@ -250,6 +265,7 @@ export function createBlokAdapter(
         await refreshMirror();
       }
 
+      queueMicrotask(notifyChange);
       return inserted.id;
     },
 
@@ -273,6 +289,8 @@ export function createBlokAdapter(
       } else {
         await refreshMirror();
       }
+
+      queueMicrotask(notifyChange);
     },
 
     async moveBlock(id, toIndex) {
@@ -295,6 +313,8 @@ export function createBlokAdapter(
       } else {
         await refreshMirror();
       }
+
+      queueMicrotask(notifyChange);
     },
 
     async updateBlock(id, data) {
@@ -314,6 +334,8 @@ export function createBlokAdapter(
       } else {
         await refreshMirror();
       }
+
+      queueMicrotask(notifyChange);
     },
 
     setReadOnly(value) {

@@ -116,4 +116,45 @@ describe("createSyncManager", () => {
     expect(() => s.destroy()).not.toThrow();
     sync = null;
   });
+
+  it("syncs adapter changes back to the store via setOnChange", async () => {
+    await setup();
+
+    // Performing a programmatic change within the input (simulating user input)
+    const newId = await adapter!.insertBlock("paragraph", {
+      text: [{ text: "كتبت داخل المحرر" }],
+    });
+
+    // We're waiting until it's complete+notifyChange (microtask + async)
+    await vi.waitFor(
+      () => {
+        const doc = store.getState().getDocument();
+        expect(doc.rootBlockIds).toContain(newId);
+      },
+      { timeout: 1000 },
+    );
+
+    const block = store.getState().getDocument().blocks[newId];
+    expect(block?.type).toBe("paragraph");
+  });
+
+  it("does not loop when adapter changes propagate to the store", async () => {
+    await setup();
+
+    let renders = 0;
+    const originalRender = adapter!.render.bind(adapter!);
+    adapter!.render = async (doc) => {
+      renders++;
+      return originalRender(doc);
+    };
+
+    // Switch from Converter -> Store -> Converter
+    await adapter!.insertBlock("paragraph", { text: [{ text: "س" }] });
+
+    // We’ll wait a bit to see if the loop will occur
+    await new Promise((r) => setTimeout(r, 50));
+
+    // A render must occur at most once (or zero times, if syncing successfully prevents it).
+    expect(renders).toBeLessThanOrEqual(1);
+  });
 });
