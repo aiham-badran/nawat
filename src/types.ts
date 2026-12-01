@@ -102,7 +102,7 @@ export interface NawatEditor {
   /** Toggle read-only mode. */
   setReadOnly: (value: boolean) => void;
   /** Change locale and direction without losing content. */
-  setLocale: (locale: Locale) => void;
+  setLocale: (locale: Locale) => Promise<void>;
   /** Unmount and release all resources. */
   destroy: () => void;
 }
