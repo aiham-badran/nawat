@@ -105,4 +105,6 @@ export interface NawatEditor {
   setLocale: (locale: Locale) => Promise<void>;
   /** Unmount and release all resources. */
   destroy: () => void;
+  /** Check if the editor is currently in read-only mode. */
+  isReadOnly: () => boolean;
 }

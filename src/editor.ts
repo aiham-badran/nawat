@@ -20,7 +20,7 @@ export function createEditor(options: EditorOptions): NawatEditor {
 
   // 2. Initialize state and engine
   const store = createEditorStore(data, locale);
-  
+
   const adapter = createBlokAdapter({
     container,
     locale,
@@ -65,13 +65,17 @@ export function createEditor(options: EditorOptions): NawatEditor {
       adapter.setReadOnly(value);
     },
 
+    isReadOnly() {
+      return adapter.isReadOnly();
+    },
+
     async setLocale(nextLocale) {
       // Update store (which updates direction via resolveDirection)
       store.getState().setLocale(nextLocale);
-      
+
       // Update DOM attribute for immediate visual feedback
       container.setAttribute("dir", resolveDirection(nextLocale));
-      
+
       // Update engine (translates internal Blok UI)
       await adapter.setLocale(nextLocale);
     },

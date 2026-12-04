@@ -51,6 +51,8 @@ export interface BlokAdapter {
   destroy: () => void;
   /** Register a callback to be notified on every editor change. */
   setOnChange: (cb: ((doc: DocumentModel) => void) | null) => void;
+  /** Check if the editor is currently in read-only mode. */
+  isReadOnly: () => boolean;
 }
 
 export interface CreateBlokAdapterOptions {
@@ -348,6 +350,10 @@ export function createBlokAdapter(
 
     setReadOnly(value) {
       editor.readOnly.set(value);
+    },
+
+    isReadOnly() {
+      return editor.readOnly.isEnabled;
     },
 
     async setDirection(direction) {
