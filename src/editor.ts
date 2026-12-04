@@ -28,12 +28,16 @@ export function createEditor(options: EditorOptions): NawatEditor {
   });
 
   // 3. Connect them bidirectionally
+  let isInitialized = false;
+
   const sync = createSyncManager({
     store,
     adapter,
     onSynced: (doc) => {
-      // onSynced fires on both initial pull and subsequent changes.
-      // We only trigger onChange for dynamic updates.
+      if (!isInitialized) {
+        isInitialized = true;
+        return;
+      }
       if (onChange) onChange(doc);
     },
   });
