@@ -41,6 +41,7 @@ export function createEditor(options: EditorOptions): NawatEditor {
       if (onChange) onChange(doc);
     },
   });
+  let isDestroyed = false;
 
   // 4. Signal readiness (after engine mounts)
   void adapter.ready.then(() => {
@@ -85,6 +86,8 @@ export function createEditor(options: EditorOptions): NawatEditor {
     },
 
     destroy() {
+      if (isDestroyed) return;
+      isDestroyed = true;
       sync.destroy();
       adapter.destroy();
       container.innerHTML = "";
