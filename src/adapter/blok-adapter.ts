@@ -93,6 +93,7 @@ export const BUILTIN_TOOL_MAP = {
   paragraph: Paragraph,
   header: Header,
   list: List,
+  "list-ordered": { class: List, defaultStyle: "ordered" },
   quote: Quote,
 } as const;
 
@@ -119,7 +120,7 @@ function toDocumentModel(output: {
     const id = b.id ?? crypto.randomUUID();
     blocks[id] = {
       id,
-      type: toNawatType(b.type),
+      type: toNawatType(b.type, b.data as Record<string, unknown>),
       data: (b.data as Record<string, unknown>) ?? {},
     };
     rootBlockIds.push(id);
@@ -157,11 +158,19 @@ const NAWAT_TO_BLOK_TYPE: Record<BlockType, string> = {
   paragraph: "paragraph",
   heading: "header",
   "list-bullet": "list",
-  "list-numbered": "list", // Blok uses one 'list' tool; style lives in data
+  "list-numbered": "list-ordered", // Blok uses one 'list' tool; style lives in data
   quote: "quote",
 };
 
-function toNawatType(blokType: string): BlockType {
+function toNawatType(
+  blokType: string,
+  data?: Record<string, unknown>,
+): BlockType {
+  if (blokType === "list-ordered") return "list-numbered";
+  if (blokType === "list") {
+    // Blok uses a single 'list' tool; distinguish via data.style
+    return data?.style === "ordered" ? "list-numbered" : "list-bullet";
+  }
   return BLOK_TO_NAWAT_TYPE[blokType] ?? blokType;
 }
 
