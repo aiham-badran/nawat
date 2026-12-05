@@ -54,6 +54,7 @@ export function createSyncManager(
     syncing = true;
     try {
       const doc = await adapter.save();
+      if (destroyed) return;
       store.getState().setDocument(doc);
       onSynced?.(doc);
     } catch {
@@ -80,6 +81,7 @@ export function createSyncManager(
       syncing = true;
       try {
         await adapter.render(store.getState().getDocument());
+        if (destroyed) return;
         onSynced?.(store.getState().getDocument());
       } catch {
         // Ignore render failure (e.g. read-only)
