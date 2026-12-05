@@ -1,4 +1,11 @@
-import { Paragraph, Header, List, Quote, Bold } from "@bloklabs/core/tools";
+import {
+  Paragraph,
+  Header,
+  List,
+  Quote,
+  Bold,
+  Italic,
+} from "@bloklabs/core/tools";
 import type { BlockDefinition } from "../types.js";
 
 import { paragraphDefinition } from "./paragraph.js";
@@ -22,6 +29,7 @@ export function getBuiltinToolsMap() {
     list: List,
     "list-ordered": { class: List, defaultStyle: "ordered" },
     quote: Quote,
-    bold: Bold, // ← أداة العريض
+    bold: Bold,
+    italic: Italic,
   };
 }
