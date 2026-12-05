@@ -1,33 +1,35 @@
-/**
- * Nawat — Arabic Block Editor Core
- * Public API factory: createEditor() (PRD §7.2 / FR-01, FR-08).
- *
- * This module orchestrates the store, the Blok adapter, and the sync
- * manager to provide a single, consumer-friendly interface.
- */
-
 import { createBlokAdapter } from "./adapter/blok-adapter.js";
 import { resolveDirection } from "./rtl.js";
 import { createEditorStore } from "./store.js";
 import { createSyncManager } from "./sync.js";
+import { hasBlockDefinition, registerBlock } from "./registry.js";
+import { BUILTIN_DEFINITIONS, getBuiltinToolsMap } from "./blocks/index.js";
 import type { EditorOptions, NawatEditor } from "./types.js";
 
 export function createEditor(options: EditorOptions): NawatEditor {
   const { container, locale, data, onChange, onSave, onReady } = options;
 
-  // 1. Set initial direction based on locale
+  // 1. Register built-in blocks (idempotent)
+  for (const def of BUILTIN_DEFINITIONS) {
+    if (!hasBlockDefinition(def.type)) {
+      registerBlock(def);
+    }
+  }
+
+  // 2. Set initial direction based on locale
   container.setAttribute("dir", resolveDirection(locale));
 
-  // 2. Initialize state and engine
+  // 3. Initialize state and engine
   const store = createEditorStore(data, locale);
 
   const adapter = createBlokAdapter({
     container,
     locale,
     data,
+    tools: getBuiltinToolsMap(), // تمرير الأدوات المبنية
   });
 
-  // 3. Connect them bidirectionally
+  // 4. Connect them bidirectionally
   let isInitialized = false;
 
   const sync = createSyncManager({
@@ -41,14 +43,14 @@ export function createEditor(options: EditorOptions): NawatEditor {
       if (onChange) onChange(doc);
     },
   });
+
   let isDestroyed = false;
 
-  // 4. Signal readiness (after engine mounts)
+  // 5. Signal readiness
   void adapter.ready.then(() => {
-    if (onReady) onReady();
+    if (!isDestroyed && onReady) onReady();
   });
 
-  // 5. Return the public API
   return {
     save() {
       const doc = store.getState().getDocument();
@@ -57,8 +59,6 @@ export function createEditor(options: EditorOptions): NawatEditor {
     },
 
     render(nextData) {
-      // Updating the store triggers the sync manager,
-      // which pushes the new data to the adapter.
       store.getState().setDocument(nextData);
     },
 
@@ -75,13 +75,8 @@ export function createEditor(options: EditorOptions): NawatEditor {
     },
 
     async setLocale(nextLocale) {
-      // Update store (which updates direction via resolveDirection)
       store.getState().setLocale(nextLocale);
-
-      // Update DOM attribute for immediate visual feedback
       container.setAttribute("dir", resolveDirection(nextLocale));
-
-      // Update engine (translates internal Blok UI)
       await adapter.setLocale(nextLocale);
     },
 
