@@ -67,6 +67,12 @@ export interface BlockDefinition {
   defaultData: () => Record<string, unknown>;
   /** Render the block into a DOM element. */
   render: (block: Block, api: BlockApi) => HTMLElement;
+  /**
+   * The underlying Blok tool (class or config object) that powers this block.
+   * Optional: definitions without a tool are descriptive only (e.g. for
+   * registry introspection or custom rendering in a future non-Blok engine).
+   */
+  tool?: unknown;
 }
 
 // ─────────────────────────────────────────────────────────────

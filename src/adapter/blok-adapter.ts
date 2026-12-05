@@ -18,6 +18,15 @@ import type {
   Locale,
 } from "../types.js";
 
+/**
+ * Extract Blok's configuration object from the constructor's union type
+ * (string | BlokConfig | undefined) before indexing into it.
+ */
+type BlokConfigType = Extract<ConstructorParameters<typeof Blok>[0], object>;
+
+/** Exact type of the tools map expected by Blok's constructor. */
+export type BlokToolsMap = NonNullable<BlokConfigType["tools"]>;
+
 // ─────────────────────────────────────────────────────────────
 // Public adapter interface
 // ─────────────────────────────────────────────────────────────
@@ -64,6 +73,11 @@ export interface CreateBlokAdapterOptions {
   data?: DocumentModel;
   /** Callback fired on every content change. */
   onChange?: (doc: DocumentModel) => void;
+  /**
+   * Blok tools map (type -> tool class or config).
+   * Defaults to BUILTIN_TOOL_MAP if omitted.
+   */
+  tools?: BlokToolsMap;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -195,7 +209,7 @@ export function createBlokAdapter(
 
   const editor = new Blok({
     holder: container,
-    tools: { ...BUILTIN_TOOL_MAP },
+    tools: (options.tools ?? BUILTIN_TOOL_MAP) as BlokToolsMap,
     data: data ? toBlokOutput(data) : undefined,
     i18n: { locale },
     onChange: () => {
