@@ -5,6 +5,7 @@ import {
   Quote,
   Bold,
   Italic,
+  Link,
 } from "@bloklabs/core/tools";
 import type { BlockDefinition } from "../types.js";
 
@@ -31,5 +32,6 @@ export function getBuiltinToolsMap() {
     quote: Quote,
     bold: Bold,
     italic: Italic,
+    link: Link,
   };
 }
