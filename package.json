@@ -20,6 +20,7 @@
   ],
   "sideEffects": false,
   "scripts": {
+    "serve": "npm run build && vite --open /examples/basic-html/",
     "build": "tsup && cp src/style.css dist/style.css",
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit",
@@ -36,6 +37,7 @@
     "size-limit": "^11.0.0",
     "tsup": "^8.0.2",
     "typescript": "^5.4.5",
+    "vite": "^8.4.1",
     "vitest": "^1.6.0"
   },
   "size-limit": [
