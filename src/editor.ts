@@ -25,7 +25,15 @@ function getFirstBlockText(data?: DocumentModel): string | undefined {
 }
 
 export function createEditor(options: EditorOptions): NawatEditor {
-  const { container, locale, data, onChange, onSave, onReady } = options;
+  const {
+    container,
+    locale,
+    data,
+    onChange,
+    onSave,
+    onReady,
+    slashMenu = true,
+  } = options;
 
   // 1. Register built-in blocks (idempotent)
   for (const def of BUILTIN_DEFINITIONS) {
@@ -110,6 +118,10 @@ export function createEditor(options: EditorOptions): NawatEditor {
       container.setAttribute("dir", newDir);
       store.getState().setDirection(newDir);
       await adapter.setLocale(nextLocale);
+    },
+
+    toggleSlashMenu(forceState) {
+      adapter.toggleSlashMenu(forceState);
     },
 
     destroy() {

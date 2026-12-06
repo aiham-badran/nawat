@@ -113,4 +113,6 @@ export interface NawatEditor {
   destroy: () => void;
   /** Check if the editor is currently in read-only mode. */
   isReadOnly: () => boolean;
+  /** Open or close the slash command menu programmatically. */
+  toggleSlashMenu: (forceState?: boolean) => void;
 }

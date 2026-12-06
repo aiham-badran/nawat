@@ -62,6 +62,8 @@ export interface BlokAdapter {
   setOnChange: (cb: ((doc: DocumentModel) => void) | null) => void;
   /** Check if the editor is currently in read-only mode. */
   isReadOnly: () => boolean;
+  /** Toggle the slash menu (toolbox). */
+  toggleSlashMenu: (forceState?: boolean) => void;
 }
 
 export interface CreateBlokAdapterOptions {
@@ -386,6 +388,10 @@ export function createBlokAdapter(
 
     setLocale(next) {
       return editor.i18n.update({ locale: next });
+    },
+
+    toggleSlashMenu(forceState) {
+      editor.toolbar.toggleToolbox(forceState);
     },
 
     destroy() {
