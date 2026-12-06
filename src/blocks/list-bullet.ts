@@ -8,7 +8,7 @@ import type { BlockDefinition } from "../types.js";
 
 export const listBulletDefinition: BlockDefinition = {
   type: "list-bullet",
-  label: { ar: "قائمة نقطية" },
+  label: { ar: "قائمة نقطية", en: "Bulleted List" },
   defaultData: () => ({
     text: [{ text: "" }],
     style: "unordered",

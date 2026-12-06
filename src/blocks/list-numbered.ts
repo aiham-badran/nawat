@@ -8,7 +8,7 @@ import type { BlockDefinition } from "../types.js";
 
 export const listNumberedDefinition: BlockDefinition = {
   type: "list-numbered",
-  label: { ar: "قائمة مرقمة" },
+  label: { ar: "قائمة مرقمة", en: "Numbered List" },
   defaultData: () => ({
     text: [{ text: "" }],
     style: "ordered",

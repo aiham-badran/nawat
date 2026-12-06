@@ -8,7 +8,7 @@ import type { BlockDefinition } from "../types.js";
 
 export const paragraphDefinition: BlockDefinition = {
   type: "paragraph",
-  label: { ar: "فقرة" },
+  label: { ar: "فقرة", en: "Paragraph" },
   defaultData: () => ({ text: "" }),
   tool: Paragraph,
   // `render` is required by the BlockDefinition contract. For built-in

@@ -8,7 +8,7 @@ import type { BlockDefinition } from "../types.js";
 
 export const headingDefinition: BlockDefinition = {
   type: "heading",
-  label: { ar: "عنوان" },
+  label: { ar: "عنوان", en: "Heading" },
   defaultData: () => ({ text: "", level: 1 }),
   tool: Header,
   render: (block) => {
