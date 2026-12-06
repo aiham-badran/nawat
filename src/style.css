@@ -1,0 +1,61 @@
+/**
+ * Nawat — Arabic Block Editor Core
+ * Base styles (T-06-03).
+ *
+ * Uses CSS Logical Properties exclusively for direction-agnostic layout.
+ * Consumers can import this file and override variables as needed.
+ */
+
+.nawat-editor {
+  /* Typography & base colors */
+  line-height: 1.6;
+  color: var(--nawat-text-color, #1f2937);
+  background-color: var(--nawat-bg-color, #ffffff);
+  
+  /* Smooth text rendering */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* RTL Font recommendations (consumer can override) */
+.nawat-editor[dir="rtl"] {
+  font-family: var(--nawat-font-rtl, "Cairo", "Tajawal", system-ui, sans-serif);
+}
+
+/* LTR Font recommendations */
+.nawat-editor[dir="ltr"] {
+  font-family: var(--nawat-font-ltr, system-ui, -apple-system, sans-serif);
+}
+
+/* 
+ * Ensure all Blok blocks follow the direction without physical overrides.
+ * Use logical properties (start/end) instead of left/right.
+ */
+.nawat-editor [data-blok-element] {
+  text-align: start;
+  padding-inline-start: 0;
+  padding-inline-end: 0;
+  margin-inline-start: 0;
+  margin-inline-end: 0;
+}
+
+/* 
+ * Lists use logical padding for indentation.
+ * In RTL, the list indents from the right; in LTR, from the left.
+ */
+.nawat-editor [data-blok-element="list"] {
+  padding-inline-start: 1.5rem;
+  padding-inline-end: 0;
+}
+
+/* 
+ * Quotes use logical borders.
+ * The border appears on the "start" side (right in RTL, left in LTR).
+ */
+.nawat-editor [data-blok-element="quote"] {
+  border-inline-start: 4px solid var(--nawat-quote-border, #e5e7eb);
+  padding-inline-start: 1rem;
+  margin-inline-start: 0;
+  margin-inline-end: 0;
+  color: var(--nawat-quote-color, #4b5563);
+}
