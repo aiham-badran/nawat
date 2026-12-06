@@ -4,7 +4,25 @@ import { createEditorStore } from "./store.js";
 import { createSyncManager } from "./sync.js";
 import { hasBlockDefinition, registerBlock } from "./registry.js";
 import { BUILTIN_DEFINITIONS, getBuiltinToolsMap } from "./blocks/index.js";
-import type { EditorOptions, NawatEditor } from "./types.js";
+import type { EditorOptions, NawatEditor, DocumentModel } from "./types.js";
+
+/**
+ * Extract the plain text of the first block in the document (if any).
+ * Used to resolve the initial text direction from content, not just locale.
+ */
+function getFirstBlockText(data?: DocumentModel): string | undefined {
+  if (!data || data.rootBlockIds.length === 0) return undefined;
+  const firstId = data.rootBlockIds[0];
+  const block = data.blocks[firstId!];
+  if (!block) return undefined;
+
+  const text = block.data.text;
+  if (typeof text === "string") return text;
+  if (Array.isArray(text)) {
+    return text.map((n: any) => n.text ?? "").join("");
+  }
+  return undefined;
+}
 
 export function createEditor(options: EditorOptions): NawatEditor {
   const { container, locale, data, onChange, onSave, onReady } = options;
@@ -16,17 +34,20 @@ export function createEditor(options: EditorOptions): NawatEditor {
     }
   }
 
-  // 2. Set initial direction based on locale
-  container.setAttribute("dir", resolveDirection(locale));
+  // 2. Resolve initial direction from locale + first block's content
+  const initialDirection = resolveDirection(locale, getFirstBlockText(data));
+  container.setAttribute("dir", initialDirection);
 
   // 3. Initialize state and engine
   const store = createEditorStore(data, locale);
+  // Ensure the store's direction matches the resolved one
+  store.getState().setDirection(initialDirection);
 
   const adapter = createBlokAdapter({
     container,
     locale,
     data,
-    tools: getBuiltinToolsMap(), // تمرير الأدوات المبنية
+    tools: getBuiltinToolsMap(),
   });
 
   // 4. Connect them bidirectionally
@@ -60,6 +81,13 @@ export function createEditor(options: EditorOptions): NawatEditor {
 
     render(nextData) {
       store.getState().setDocument(nextData);
+      // Re-evaluate direction based on new content
+      const newDir = resolveDirection(
+        store.getState().locale,
+        getFirstBlockText(nextData),
+      );
+      container.setAttribute("dir", newDir);
+      store.getState().setDirection(newDir);
     },
 
     getDocument() {
@@ -76,7 +104,11 @@ export function createEditor(options: EditorOptions): NawatEditor {
 
     async setLocale(nextLocale) {
       store.getState().setLocale(nextLocale);
-      container.setAttribute("dir", resolveDirection(nextLocale));
+      // Re-evaluate direction: locale + current content
+      const currentText = getFirstBlockText(store.getState().getDocument());
+      const newDir = resolveDirection(nextLocale, currentText);
+      container.setAttribute("dir", newDir);
+      store.getState().setDirection(newDir);
       await adapter.setLocale(nextLocale);
     },
 
