@@ -74,6 +74,70 @@ registerBlock({
 
 ---
 
+## البنية المعمارية وعزل المحرك (Architecture & Engine Isolation)
+
+تم تصميم `Nawat` بحيث تكون **النواة مستقلة تماماً** عن محرك التحرير الفعلي (`Blok`). هذا القرار المعماري (NFR-05) يحقق فائدتين:
+
+1. **الحماية من التغييرات المفاجئة**: إذا قام فريق `Blok` بتغيير واجهته البرمجية (API) في إصدار مستقبلي، أو توقف عن التطوير، فإننا نصلح ملفاً واحداً فقط.
+2. **قابلية استبدال المحرك**: إذا قررنا لاحقاً الانتقال إلى محرك آخر (مثل `ProseMirror` أو `Lexical` أو محرك مخصص)، فإننا نعيد كتابة ملف واحد، بينما يبقى منطق المتجر، السجل، الاتجاه، والواجهة العامة كما هو.
+
+### كيف يتحقق هذا العزل؟
+
+```text
+┌─────────────────────────────────────────────────────────┐
+│                  التطبيق المستهلك                         │
+│         (Notes / Chat / Contracts / ...)                │
+└─────────────────────────┬───────────────────────────────┘
+                          │  Nawat Public API (createEditor)
+┌─────────────────────────▼───────────────────────────────┐
+│                      Nawat Core                         │
+│  ┌──────────────┐  ┌──────────────┐  ┌───────────────┐  │
+│  │ Block Registry│  │ Zustand Store│  │ RTL Layer     │  │
+│  │ (كتل مدمجة +  │  │ (DocumentModel│  │ (resolveDir)  │  │
+│  │  كتل مخصصة)   │  │  + Active)   │  │               │  │
+│  └──────┬───────┘  └──────┬───────┘  └───────┬───────┘  │
+│         │                 │                   │          │
+│         └─────────────────┼───────────────────┘          │
+│                           ▼                              │
+│                  ┌─────────────────┐                     │
+│                  │  Blok Adapter   │  ← الملف الوحيد     │
+│                  │ (src/adapter/)  │    الذي يستورد      │
+│                  └────────┬────────┘    @bloklabs/core   │
+│                           ▼                              │
+│                  ┌─────────────────┐                     │
+│                  │   Blok Engine   │                     │
+│                  │ (JSON in/out)   │                     │
+│                  └─────────────────┘                     │
+└─────────────────────────────────────────────────────────┘
+```
+
+**القاعدة الذهبية**: الملف `src/adapter/blok-adapter.ts` هو **الملف الوحيد** في المشروع بأكمله الذي يحتوي على `import { Blok } from "@bloklabs/core"`. أي ملف آخر في `src/` يتعامل مع واجهة `BlokAdapter` المجردة.
+
+### واجهة `BlokAdapter`
+
+أي محرك مستقبلي يجب أن يطبق هذه الواجهة ليعمل مع `Nawat`:
+
+```typescript
+interface BlokAdapter {
+  ready: Promise<void>;
+  save(): Promise<DocumentModel>;
+  render(data: DocumentModel): Promise<void>;
+  insertBlock(type: string, data?: any, index?: number): Promise<string>;
+  removeBlock(id: string): Promise<void>;
+  moveBlock(id: string, toIndex: number): Promise<void>;
+  updateBlock(id: string, data: any): Promise<void>;
+  setReadOnly(value: boolean): void;
+  isReadOnly(): boolean;
+  setDirection(direction: Direction): Promise<void>;
+  setLocale(locale: Locale): Promise<void>;
+  toggleSlashMenu(forceState?: boolean): void;
+  setOnChange(cb: ((doc: DocumentModel) => void) | null): void;
+  destroy(): void;
+}
+```
+
+> **ملاحظة للمطورين**: عند إضافة ميزة جديدة تعتمد على `Blok`، لا تستورد من `@bloklabs/core` مباشرة. أضف الطريقة إلى `BlokAdapter` أولاً، ثم استخدمها في الطبقات الأعلى.
+
 ## طرق التضمين (Installation & Distribution)
 
 بما أن `Nawat` في نسختها الأولية (MVP) لا تُنشر على NPM، يمكنك تضمينها في مشروعك بإحدى الطرق الثلاث التالية:
