@@ -14,6 +14,9 @@
       <header class="toolbar">
         <div class="brand">Nawat</div>
         <div class="actions">
+          <button id="btn-perf" title="اختبار الأداء (100 كتلة)">
+            اختبار الأداء
+          </button>
           <button id="btn-save" title="حفظ في المتصفح">حفظ</button>
           <button id="btn-load" title="استرجاع من المتصفح">استرجاع</button>
           <button id="btn-locale" title="تبديل اللغة">English</button>
@@ -107,6 +110,53 @@
 
       document.getElementById("btn-clear").addEventListener("click", () => {
         editor.render({ rootBlockIds: [], blocks: {} });
+      });
+
+      document.getElementById("btn-perf").addEventListener("click", () => {
+        const count = 100;
+        const blocks = {};
+        const rootBlockIds = [];
+
+        // 1. توليد 100 كتلة نصية
+        for (let i = 0; i < count; i++) {
+          const id = `perf-${i}`;
+          rootBlockIds.push(id);
+          blocks[id] = {
+            id,
+            type: "paragraph",
+            data: {
+              text: [
+                { text: `هذه فقرة رقم ${i + 1} لاختبار الأداء السريع للمحرر.` },
+              ],
+            },
+          };
+        }
+        const doc = { rootBlockIds, blocks };
+
+        // 2. قياس زمن العرض (Render)
+        const startRender = performance.now();
+        editor.render(doc);
+
+        // ننتظر قليلاً حتى يقوم Blok بإنهاء تحديث DOM
+        setTimeout(() => {
+          const endRender = performance.now();
+          const renderTime = (endRender - startRender).toFixed(2);
+
+          // 3. قياس زمن الحفظ (Save)
+          const startSave = performance.now();
+          const saved = editor.save();
+          const endSave = performance.now();
+          const saveTime = (endSave - startSave).toFixed(2);
+
+          console.log(`--- تقرير الأداء (${count} كتلة) ---`);
+          console.log(`زمن العرض (Render): ${renderTime} ms`);
+          console.log(`زمن الحفظ (Save): ${saveTime} ms`);
+          console.log(`عدد الكتل المحفوظة: ${saved.rootBlockIds.length}`);
+
+          alert(
+            `اكتمل الاختبار!\nزمن العرض: ${renderTime} ms\nزمن الحفظ: ${saveTime} ms\nراجع وحدة التحكم (Console) لمزيد من التفاصيل.`,
+          );
+        }, 500);
       });
     </script>
   </body>

@@ -47,6 +47,13 @@ export function createEditor(options: EditorOptions): NawatEditor {
   const initialDirection = resolveDirection(locale, getFirstBlockText(data));
   container.setAttribute("dir", initialDirection);
 
+  container.classList.add("nawat-editor");
+  if (theme) {
+    for (const [key, value] of Object.entries(theme)) {
+      container.style.setProperty(key, value);
+    }
+  }
+
   // 3. Initialize state and engine
   const store = createEditorStore(data, locale);
   // Ensure the store's direction matches the resolved one
