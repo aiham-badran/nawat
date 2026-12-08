@@ -32,6 +32,7 @@ export function createEditor(options: EditorOptions): NawatEditor {
     onChange,
     onSave,
     onReady,
+    theme,
     slashMenu = true,
   } = options;
 
@@ -45,6 +46,13 @@ export function createEditor(options: EditorOptions): NawatEditor {
   // 2. Resolve initial direction from locale + first block's content
   const initialDirection = resolveDirection(locale, getFirstBlockText(data));
   container.setAttribute("dir", initialDirection);
+
+  container.classList.add("nawat-editor");
+  if (theme) {
+    for (const [key, value] of Object.entries(theme)) {
+      container.style.setProperty(key, value);
+    }
+  }
 
   // 3. Initialize state and engine
   const store = createEditorStore(data, locale);

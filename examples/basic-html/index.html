@@ -1,81 +1,113 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>مثال Nawat - محرر نصوص عربي</title>
-  <!-- أنماط المثال -->
-  <link rel="stylesheet" href="./styles.css" />
-  <!-- أنماط Nawat الأساسية (مبنية من dist) -->
-  <link rel="stylesheet" href="../../dist/style.css" />
-</head>
-<body>
-  <div class="app">
-    <header class="toolbar">
-      <div class="brand">Nawat</div>
-      <div class="actions">
-        <button id="btn-save" title="حفظ في المتصفح">حفظ</button>
-        <button id="btn-load" title="استرجاع من المتصفح">استرجاع</button>
-        <button id="btn-locale" title="تبديل اللغة">English</button>
-        <button id="btn-clear" title="مسح المحرر">مسح</button>
-      </div>
-    </header>
-    <main class="editor-container">
-      <!-- حاوية المحرر التي سيتم حقن Nawat بداخلها -->
-      <div id="editor"></div>
-    </main>
-  </div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>مثال Nawat - محرر نصوص عربي</title>
+    <!-- أنماط المثال -->
+    <link rel="stylesheet" href="./styles.css" />
+    <!-- أنماط Nawat الأساسية (مبنية من dist) -->
+    <link rel="stylesheet" href="../../dist/style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="toolbar">
+        <div class="brand">Nawat</div>
+        <div class="actions">
+          <button id="btn-save" title="حفظ في المتصفح">حفظ</button>
+          <button id="btn-load" title="استرجاع من المتصفح">استرجاع</button>
+          <button id="btn-locale" title="تبديل اللغة">English</button>
+          <button id="btn-clear" title="مسح المحرر">مسح</button>
+          <button id="btn-theme" title="تبديل المظهر">الوضع الداكن</button>
+        </div>
+      </header>
+      <main class="editor-container">
+        <!-- حاوية المحرر التي سيتم حقن Nawat بداخلها -->
+        <div id="editor"></div>
+      </main>
+    </div>
 
-  <script type="module">
-    import { createEditor } from "../../dist/index.js";
+    <script type="module">
+      import { createEditor } from "../../dist/index.js";
 
-    const editorContainer = document.getElementById("editor");
+      const editorContainer = document.getElementById("editor");
 
-    // تهيئة المحرر
-    const editor = createEditor({
-      container: editorContainer,
-      locale: "ar",
-      slashMenu: true,
-    });
+      let isDark = false;
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        isDark = !isDark;
+        const theme = isDark
+          ? {
+              "--nawat-bg-color": "#1e293b",
+              "--nawat-text-color": "#f8fafc",
+              "--blok-bg-primary": "#1e293b",
+              "--blok-text-primary": "#f8fafc",
+              "--blok-border-primary": "#334155",
+            }
+          : {
+              "--nawat-bg-color": "#ffffff",
+              "--nawat-text-color": "#000",
+              "--blok-bg-primary": "#ffffff",
+              "--blok-text-primary": "#1f2937",
+              "--blok-border-primary": "#e5e7eb",
+            };
 
-    // دالة مساعدة لتبديل اللغة وتحديث اتجاه الصفحة
-    let currentLocale = "ar";
-    async function toggleLocale() {
-      currentLocale = currentLocale === "ar" ? "en" : "ar";
-      
-      // تحديث لغة واتجاه وسم html بأكمله
-      document.documentElement.lang = currentLocale;
-      document.documentElement.dir = currentLocale === "ar" ? "rtl" : "ltr";
-      
-      // تحديث النص على الزر
-      const btn = document.getElementById("btn-locale");
-      btn.textContent = currentLocale === "ar" ? "English" : "عربي";
+        // نستخدم المتغيرات لتحديث الحاوية مباشرة
+        Object.entries(theme).forEach(([key, value]) => {
+          editorContainer.style.setProperty(key, value);
+        });
 
-      // تحديث المحرر
-      await editor.setLocale(currentLocale);
-    }
+        document.getElementById("btn-theme").textContent = isDark
+          ? "الوضع الفاتح"
+          : "الوضع الداكن";
+      });
 
-    // ربط الأزرار
-    document.getElementById("btn-save").addEventListener("click", () => {
-      const doc = editor.save();
-      localStorage.setItem("nawat-demo-doc", JSON.stringify(doc));
-      alert("تم الحفظ بنجاح!");
-    });
+      // تهيئة المحرر
+      const editor = createEditor({
+        container: editorContainer,
+        locale: "ar",
+        slashMenu: true,
+      });
 
-    document.getElementById("btn-load").addEventListener("click", () => {
-      const saved = localStorage.getItem("nawat-demo-doc");
-      if (saved) {
-        editor.render(JSON.parse(saved));
-      } else {
-        alert("لا يوجد مستند محفوظ.");
+      // دالة مساعدة لتبديل اللغة وتحديث اتجاه الصفحة
+      let currentLocale = "ar";
+      async function toggleLocale() {
+        currentLocale = currentLocale === "ar" ? "en" : "ar";
+
+        // تحديث لغة واتجاه وسم html بأكمله
+        document.documentElement.lang = currentLocale;
+        document.documentElement.dir = currentLocale === "ar" ? "rtl" : "ltr";
+
+        // تحديث النص على الزر
+        const btn = document.getElementById("btn-locale");
+        btn.textContent = currentLocale === "ar" ? "English" : "عربي";
+
+        // تحديث المحرر
+        await editor.setLocale(currentLocale);
       }
-    });
 
-    document.getElementById("btn-locale").addEventListener("click", toggleLocale);
+      // ربط الأزرار
+      document.getElementById("btn-save").addEventListener("click", () => {
+        const doc = editor.save();
+        localStorage.setItem("nawat-demo-doc", JSON.stringify(doc));
+        alert("تم الحفظ بنجاح!");
+      });
 
-    document.getElementById("btn-clear").addEventListener("click", () => {
-      editor.render({ rootBlockIds: [], blocks: {} });
-    });
-  </script>
-</body>
+      document.getElementById("btn-load").addEventListener("click", () => {
+        const saved = localStorage.getItem("nawat-demo-doc");
+        if (saved) {
+          editor.render(JSON.parse(saved));
+        } else {
+          alert("لا يوجد مستند محفوظ.");
+        }
+      });
+
+      document
+        .getElementById("btn-locale")
+        .addEventListener("click", toggleLocale);
+
+      document.getElementById("btn-clear").addEventListener("click", () => {
+        editor.render({ rootBlockIds: [], blocks: {} });
+      });
+    </script>
+  </body>
 </html>

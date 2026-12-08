@@ -6,15 +6,50 @@
  * Consumers can import this file and override variables as needed.
  */
 
+/* src/style.css */
 .nawat-editor {
-  /* Typography & base colors */
+  /* 1. نظام التصميم العام (The Design System) */
+  --nawat-font-family: "Cairo", "Tajawal", system-ui, sans-serif;
+  --nawat-text-color: #1f2937;
+  --nawat-bg-color: #ffffff;
+  --nawat-primary-color: #2563eb;
+  --nawat-border-color: #e5e7eb;
+  --nawat-placeholder-color: #9ca3af;
+
+  --nawat-h1-size: 2rem;
+  --nawat-h2-size: 1.5rem;
+  --nawat-h3-size: 1.25rem;
+  --nawat-p-size: 1rem;
+
+  /* 2. ربط متغيرات Blok بنظام التصميم الخاص بنا */
+  --blok-text-primary: var(--nawat-text-color);
+  --blok-text-secondary: var(--nawat-placeholder-color);
+  --blok-bg-primary: var(--nawat-bg-color);
+  --blok-accent-primary: var(--nawat-primary-color);
+  --blok-border-primary: var(--nawat-border-color);
+  --blok-font-family: var(--nawat-font-family);
+
+  /* 3. التنسيق الأساسي */
+  font-family: var(--nawat-font-family);
+  color: var(--nawat-text-color);
+  background-color: var(--nawat-bg-color);
   line-height: 1.6;
-  color: var(--nawat-text-color, #1f2937);
-  background-color: var(--nawat-bg-color, #ffffff);
-  
+
   /* Smooth text rendering */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.nawat-editor .blok-block,
+.nawat-editor [data-blok-element],
+.nawat-editor [contenteditable] {
+  color: var(--nawat-text-color);
+}
+
+.nawat-editor [data-blok-placeholder-active]:before,
+.nawat-editor [data-blok-placeholder-visible]:before {
+  color: var(--nawat-placeholder-color) !important;
+  opacity: 1 !important;
 }
 
 /* RTL Font recommendations (consumer can override) */
@@ -25,6 +60,24 @@
 /* LTR Font recommendations */
 .nawat-editor[dir="ltr"] {
   font-family: var(--nawat-font-ltr, system-ui, -apple-system, sans-serif);
+}
+
+/* تنسيق العناوين لتعمل مع المتغيرات */
+.nawat-editor h1 {
+  font-size: var(--nawat-h1-size);
+  margin-block: 1em 0.5em;
+}
+.nawat-editor h2 {
+  font-size: var(--nawat-h2-size);
+  margin-block: 1em 0.5em;
+}
+.nawat-editor h3 {
+  font-size: var(--nawat-h3-size);
+  margin-block: 1em 0.5em;
+}
+.nawat-editor p {
+  font-size: var(--nawat-p-size);
+  margin-block: 0 1em;
 }
 
 /* 
@@ -57,5 +110,5 @@
   padding-inline-start: 1rem;
   margin-inline-start: 0;
   margin-inline-end: 0;
-  color: var(--nawat-quote-color, #4b5563);
+  color: var(--nawat-quote-color, #000000);
 }

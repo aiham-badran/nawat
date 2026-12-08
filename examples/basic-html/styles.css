@@ -3,7 +3,7 @@
   --primary: #2563eb;
   --bg: #f8fafc;
   --surface: #ffffff;
-  --text: #1e293b;
+  --text: #d80e00;
   --border: #e2e8f0;
 }
 
@@ -14,7 +14,10 @@
 }
 
 body {
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
   background-color: var(--bg);
   color: var(--text);
   line-height: 1.5;
@@ -36,7 +39,7 @@ body {
   padding: 1rem;
   background: var(--surface);
   border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .brand {
@@ -76,7 +79,7 @@ button:active {
   border-radius: 8px;
   min-height: 400px;
   padding: 2rem;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 /* تحسين مظهر المحرر */

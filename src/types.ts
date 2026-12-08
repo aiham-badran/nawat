@@ -95,6 +95,8 @@ export interface EditorOptions {
   onSave?: (doc: DocumentModel) => void;
   /** Fires once when the editor is ready. */
   onReady?: () => void;
+  /** Custom CSS tokens to override the default theme. */
+  theme?: Record<string, string>;
 }
 
 /** Handle returned by createEditor(). */
